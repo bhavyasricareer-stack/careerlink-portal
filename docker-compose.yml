@@ -1,0 +1,95 @@
+services:
+  discovery-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: discovery-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: auth-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-CareerLinkDemoSecretKeyMustBeAtLeast32BytesLong!}
+    ports:
+      - "8081:8081"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+
+  profile-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: profile-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+    ports:
+      - "8082:8082"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+
+  job-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: job-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+    ports:
+      - "8083:8083"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+
+  application-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: application-service
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+    ports:
+      - "8084:8084"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        MODULE: api-gateway
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-CareerLinkDemoSecretKeyMustBeAtLeast32BytesLong!}
+    ports:
+      - "8080:8080"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway

@@ -1,0 +1,77 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin RETAIN_UNIQUE
+
+      routes:
+        - id: auth
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+
+        - id: profiles
+          uri: lb://profile-service
+          predicates:
+            - Path=/api/profiles/**
+
+        - id: jobs
+          uri: lb://job-service
+          predicates:
+            - Path=/api/jobs/**
+
+        - id: fraud-detection
+          uri: lb://job-service
+          predicates:
+            - Path=/api/fraud/**
+
+        - id: applications
+          uri: lb://application-service
+          predicates:
+            - Path=/api/applications/**
+
+        - id: recommendations
+          uri: lb://application-service
+          predicates:
+            - Path=/api/recommendations/**
+
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5175"
+              - "http://localhost:5174"
+              - "http://localhost:5173"
+              - "http://localhost:3000"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  secret: ${JWT_SECRET:CareerLinkDemoSecretKeyMustBeAtLeast32BytesLong!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

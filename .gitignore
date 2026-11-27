@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+.idea/
+.vscode/
+*.log
+.env
+.env.*
+!.env.example
+application-secret.properties
+secrets/

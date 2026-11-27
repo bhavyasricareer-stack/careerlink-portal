@@ -1,0 +1,20 @@
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+ARG MODULE
+WORKDIR /workspace
+
+COPY pom.xml .
+COPY discovery-server/pom.xml discovery-server/pom.xml
+COPY api-gateway/pom.xml api-gateway/pom.xml
+COPY auth-service/pom.xml auth-service/pom.xml
+COPY profile-service/pom.xml profile-service/pom.xml
+COPY job-service/pom.xml job-service/pom.xml
+COPY application-service/pom.xml application-service/pom.xml
+
+COPY ${MODULE}/src ${MODULE}/src
+RUN mvn -pl ${MODULE} -am clean package -DskipTests
+
+FROM eclipse-temurin:17-jre-alpine
+ARG MODULE
+WORKDIR /app
+COPY --from=build /workspace/${MODULE}/target/*.jar app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]
